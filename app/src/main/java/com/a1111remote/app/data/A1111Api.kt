@@ -1,5 +1,7 @@
 package com.a1111remote.app.data
 
+import com.a1111remote.app.model.cleanDecimal
+
 import android.util.Base64
 import com.a1111remote.app.model.ConnectionSettings
 import com.a1111remote.app.model.GenerationSettings
@@ -148,7 +150,7 @@ class A1111Api {
                     payload = settings.toPayload()
                         .put("enable_hr", false)
                         .put("init_images", JSONArray().put(Base64.encodeToString(image, Base64.NO_WRAP)))
-                        .put("denoising_strength", settings.img2imgDenoising.coerceIn(0f, 1f).toDouble())
+                        .put("denoising_strength", settings.img2imgDenoising.coerceIn(0f, 1f).cleanDecimal())
                         .put("include_init_images", false)
                         .put("resize_mode", 0)
                 }
@@ -160,12 +162,12 @@ class A1111Api {
                         .put("upscaler_1", extras.upscaler)
                         .put("upscaler_2", "None")
                         .put("extras_upscaler_2_visibility", 0.0)
-                        .put("upscaling_resize", extras.scale.coerceIn(1f, 4f).toDouble())
+                        .put("upscaling_resize", extras.scale.coerceIn(1f, 4f).cleanDecimal())
                         .put("upscaling_resize_w", 0).put("upscaling_resize_h", 0)
                         .put("upscaling_crop", false)
-                        .put("gfpgan_visibility", extras.gfpgan.coerceIn(0f, 1f).toDouble())
-                        .put("codeformer_visibility", extras.codeformer.coerceIn(0f, 1f).toDouble())
-                        .put("codeformer_weight", extras.codeformerWeight.coerceIn(0f, 1f).toDouble())
+                        .put("gfpgan_visibility", extras.gfpgan.coerceIn(0f, 1f).cleanDecimal())
+                        .put("codeformer_visibility", extras.codeformer.coerceIn(0f, 1f).cleanDecimal())
+                        .put("codeformer_weight", extras.codeformerWeight.coerceIn(0f, 1f).cleanDecimal())
                 }
             }
             val result = request(baseUrl, auth, endpoint, payload)
