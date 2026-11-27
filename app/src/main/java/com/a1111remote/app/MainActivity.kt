@@ -62,6 +62,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.a1111remote.app.model.AdetailerSettings
 import com.a1111remote.app.model.GenerationSettings
 import com.a1111remote.app.model.GenerationMode
+import com.a1111remote.app.model.decimalText
 import com.a1111remote.app.data.PcImage
 import com.a1111remote.app.ui.RemoteViewModel
 import com.a1111remote.app.ui.UiState
@@ -265,7 +266,7 @@ private fun GenerateScreen(state: UiState, vm: RemoteViewModel, onOpenConnection
             OrderedGenerationSections(state, vm)
             if (mode == GenerationMode.IMG2IMG) {
                 SectionCard("img2img") {
-                    NumberInput("Denoising Strength", current.img2imgDenoising.toString(),
+                    NumberInput("Denoising Strength", current.img2imgDenoising.decimalText(),
                         Modifier.fillMaxWidth(), KeyboardType.Decimal) { input ->
                         input.toFloatOrNull()?.let { value ->
                             vm.editSettings { it.copy(img2imgDenoising = value.coerceIn(0f, 1f)) }
@@ -281,27 +282,27 @@ private fun GenerateScreen(state: UiState, vm: RemoteViewModel, onOpenConnection
                 state.options?.upscalers.orEmpty(), Modifier.fillMaxWidth()) { value ->
                 vm.editExtras { it.copy(upscaler = value) }
             }
-            NumberInput("Upscaling (1–4×)", state.extras.scale.toString(),
+            NumberInput("Upscaling (1–4×)", state.extras.scale.decimalText(),
                 Modifier.fillMaxWidth(), KeyboardType.Decimal) { input ->
                 input.toFloatOrNull()?.let { value ->
                     vm.editExtras { it.copy(scale = value.coerceIn(1f, 4f)) }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                NumberInput("GFPGAN (0–1)", state.extras.gfpgan.toString(),
+                NumberInput("GFPGAN (0–1)", state.extras.gfpgan.decimalText(),
                     Modifier.weight(1f), KeyboardType.Decimal) { input ->
                     input.toFloatOrNull()?.let { value ->
                         vm.editExtras { it.copy(gfpgan = value.coerceIn(0f, 1f)) }
                     }
                 }
-                NumberInput("CodeFormer (0–1)", state.extras.codeformer.toString(),
+                NumberInput("CodeFormer (0–1)", state.extras.codeformer.decimalText(),
                     Modifier.weight(1f), KeyboardType.Decimal) { input ->
                     input.toFloatOrNull()?.let { value ->
                         vm.editExtras { it.copy(codeformer = value.coerceIn(0f, 1f)) }
                     }
                 }
             }
-            NumberInput("CodeFormer Weight", state.extras.codeformerWeight.toString(),
+            NumberInput("CodeFormer Weight", state.extras.codeformerWeight.decimalText(),
                 Modifier.fillMaxWidth(), KeyboardType.Decimal) { input ->
                 input.toFloatOrNull()?.let { value ->
                     vm.editExtras { it.copy(codeformerWeight = value.coerceIn(0f, 1f)) }
@@ -363,15 +364,25 @@ private fun OrderedGenerationSections(state: UiState, vm: RemoteViewModel) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     NumberInput("Steps", current.steps.toString(), Modifier.weight(1f), KeyboardType.Number) { it.toIntOrNull()?.let { value -> vm.editSettings { s -> s.copy(steps = value) } } }
-                    NumberInput("CFG Scale", current.cfgScale.toString(), Modifier.weight(1f), KeyboardType.Decimal) { it.toFloatOrNull()?.let { value -> vm.editSettings { s -> s.copy(cfgScale = value) } } }
+                    NumberInput("CFG Scale", current.cfgScale.decimalText(), Modifier.weight(1f), KeyboardType.Decimal) { it.toFloatOrNull()?.let { value -> vm.editSettings { s -> s.copy(cfgScale = value) } } }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     NumberInput("Breite", current.width.toString(), Modifier.weight(1f), KeyboardType.Number) { it.toIntOrNull()?.let { value -> vm.editSettings { s -> s.copy(width = value) } } }
                     NumberInput("Höhe", current.height.toString(), Modifier.weight(1f), KeyboardType.Number) { it.toIntOrNull()?.let { value -> vm.editSettings { s -> s.copy(height = value) } } }
                 }
-                NumberInput("Seed (-1 = zufällig)", current.seed.toString(),
-                    Modifier.fillMaxWidth(), KeyboardType.Number) { input ->
-                    input.toLongOrNull()?.let { value -> vm.editSettings { it.copy(seed = value) } }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    var seedReset by remember { mutableIntStateOf(0) }
+                    key(seedReset) {
+                        NumberInput("Seed (-1 = zufällig)", current.seed.toString(),
+                            Modifier.weight(1f), KeyboardType.Number) { input ->
+                            input.toLongOrNull()?.let { value -> vm.editSettings { it.copy(seed = value) } }
+                        }
+                    }
+                    OutlinedButton(onClick = {
+                        vm.editSettings { it.copy(seed = -1L) }
+                        seedReset++
+                    }) { Text("-1") }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     NumberInput("Batch Count", current.batchCount.toString(),
@@ -399,8 +410,8 @@ private fun OrderedGenerationSections(state: UiState, vm: RemoteViewModel) {
                     ToggleRow("Aktivieren", current.hiresEnabled) { vm.editSettings { s -> s.copy(hiresEnabled = it) } }
                     if (current.hiresEnabled) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            NumberInput("Upscale", current.hiresScale.toString(), Modifier.weight(1f), KeyboardType.Decimal) { it.toFloatOrNull()?.let { n -> vm.editSettings { s -> s.copy(hiresScale = n) } } }
-                            NumberInput("Denoising", current.hiresDenoising.toString(), Modifier.weight(1f), KeyboardType.Decimal) { it.toFloatOrNull()?.let { n -> vm.editSettings { s -> s.copy(hiresDenoising = n) } } }
+                            NumberInput("Upscale", current.hiresScale.decimalText(), Modifier.weight(1f), KeyboardType.Decimal) { it.toFloatOrNull()?.let { n -> vm.editSettings { s -> s.copy(hiresScale = n) } } }
+                            NumberInput("Denoising", current.hiresDenoising.decimalText(), Modifier.weight(1f), KeyboardType.Decimal) { it.toFloatOrNull()?.let { n -> vm.editSettings { s -> s.copy(hiresDenoising = n) } } }
                         }
                         NumberInput("Hires. Steps (0 = normale Steps)", current.hiresSteps.toString(),
                             Modifier.fillMaxWidth(), KeyboardType.Number) { input ->
@@ -562,7 +573,7 @@ private fun AdetailerCard(settings: GenerationSettings, state: UiState, vm: Remo
                 vm.updateAdetailer(index) { copy(negativePrompt = value) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                NumberInput("Confidence (0–1)", ad.confidence.toString(),
+                NumberInput("Confidence (0–1)", ad.confidence.decimalText(),
                     Modifier.weight(1f), KeyboardType.Decimal) { input ->
                     input.toFloatOrNull()?.let { value ->
                         vm.updateAdetailer(index) { copy(confidence = value.coerceIn(0f, 1f)) }
@@ -576,7 +587,7 @@ private fun AdetailerCard(settings: GenerationSettings, state: UiState, vm: Remo
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                NumberInput("Denoising (0–1)", ad.denoising.toString(),
+                NumberInput("Denoising (0–1)", ad.denoising.decimalText(),
                     Modifier.weight(1f), KeyboardType.Decimal) { input ->
                     input.toFloatOrNull()?.let { value ->
                         vm.updateAdetailer(index) { copy(denoising = value.coerceIn(0f, 1f)) }
@@ -1033,7 +1044,11 @@ private fun StableMultilineField(
 private fun NumberInput(label: String, value: String, modifier: Modifier = Modifier, keyboardType: KeyboardType = KeyboardType.Number, onChanged: (String) -> Unit) {
     var typed by remember { mutableStateOf(value) }
     // Keep text entry stable while the user is editing a fractional value or negative seed.
-    LaunchedEffect(value) { if (typed.toDoubleOrNull() != value.toDoubleOrNull()) typed = value }
-    OutlinedTextField(value = typed, onValueChange = { typed = it; onChanged(it) }, modifier = modifier,
+    LaunchedEffect(value) {
+        if (keyboardType == KeyboardType.Decimal) {
+            if (typed.replace(',', '.').toFloatOrNull() != value.toFloatOrNull()) typed = value
+        } else if (typed.toLongOrNull() != value.toLongOrNull()) typed = value
+    }
+    OutlinedTextField(value = typed, onValueChange = { typed = it; onChanged(if (keyboardType == KeyboardType.Decimal) it.replace(',', '.') else it) }, modifier = modifier,
         label = { Text(label, maxLines = 1) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = keyboardType))
 }
