@@ -4,6 +4,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ModelsTest {
+    @Test fun `float artifacts are removed from display and payload`() {
+        val scale = 1.600000023841858.toFloat()
+        assertEquals("1.6", scale.decimalText())
+        val settings = GenerationSettings(hiresEnabled = true, hiresScale = scale,
+            hiresDenoising = .35f, seed = -1L)
+        assertEquals(1.6, settings.toPayload().getDouble("hr_scale"), 0.0)
+        assertEquals(.35, settings.toPayload().getDouble("denoising_strength"), 0.0)
+        assertEquals(1.6, settings.toJson().getDouble("hiresScale"), 0.0)
+        assertEquals(-1L, settings.toPayload().getLong("seed"))
+        assertEquals(settings, GenerationSettings.fromJson(settings.toJson()))
+    }
+
     @Test fun `batch count and size use different API keys`() {
         val settings = GenerationSettings(batchCount = 4, batchSize = 2)
         val json = settings.toPayload()
