@@ -3,6 +3,11 @@ package com.a1111remote.app.model
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** Preserve the shortest decimal representation instead of widening binary Float noise. */
+fun Float.cleanDecimal(): Double = toString().toDouble()
+
+fun Float.decimalText(): String = java.math.BigDecimal(toString()).stripTrailingZeros().toPlainString()
+
 enum class GenerationMode { TXT2IMG, IMG2IMG, EXTRAS }
 
 /** Extras is post-processing, not diffusion generation. */
@@ -14,9 +19,9 @@ data class ExtrasSettings(
     val codeformerWeight: Float = 0.5f
 ) {
     fun toJson(): JSONObject = JSONObject()
-        .put("upscaler", upscaler).put("scale", scale)
-        .put("gfpgan", gfpgan).put("codeformer", codeformer)
-        .put("codeformerWeight", codeformerWeight)
+        .put("upscaler", upscaler).put("scale", scale.cleanDecimal())
+        .put("gfpgan", gfpgan.cleanDecimal()).put("codeformer", codeformer.cleanDecimal())
+        .put("codeformerWeight", codeformerWeight.cleanDecimal())
     companion object {
         fun fromJson(o: JSONObject) = ExtrasSettings(
             upscaler = o.optString("upscaler", "Lanczos"),
@@ -55,9 +60,9 @@ data class AdetailerSettings(
         .put("ad_tab_enable", enabled)
         .put("ad_prompt", prompt)
         .put("ad_negative_prompt", negativePrompt)
-        .put("ad_confidence", confidence.toDouble())
+        .put("ad_confidence", confidence.cleanDecimal())
         .put("ad_mask_k", topK.coerceIn(0, 10))
-        .put("ad_denoising_strength", denoising.toDouble())
+        .put("ad_denoising_strength", denoising.cleanDecimal())
         .put("ad_mask_blur", maskBlur)
         .put("ad_inpaint_only_masked_padding", padding)
         .put("ad_dilate_erode", dilation)
@@ -65,7 +70,7 @@ data class AdetailerSettings(
     fun toStoredJson(): JSONObject = JSONObject()
         .put("enabled", enabled).put("model", model)
         .put("prompt", prompt).put("negativePrompt", negativePrompt)
-        .put("confidence", confidence.toDouble()).put("topK", topK).put("denoising", denoising.toDouble())
+        .put("confidence", confidence.cleanDecimal()).put("topK", topK).put("denoising", denoising.cleanDecimal())
         .put("maskBlur", maskBlur).put("padding", padding)
         .put("dilation", dilation).put("onlyMasked", onlyMasked)
     companion object {
@@ -110,7 +115,7 @@ data class GenerationSettings(
             .put("sampler_name", sampler)
             .put("scheduler", scheduler)
             .put("steps", steps.coerceIn(1, 150))
-            .put("cfg_scale", cfgScale.coerceIn(1f, 30f).toDouble())
+            .put("cfg_scale", cfgScale.coerceIn(1f, 30f).cleanDecimal())
             .put("width", width.coerceIn(64, 2048))
             .put("height", height.coerceIn(64, 2048))
             .put("seed", seed)
@@ -120,9 +125,9 @@ data class GenerationSettings(
             .put("save_images", true)
             .put("enable_hr", hiresEnabled)
         if (hiresEnabled) {
-            o.put("hr_scale", hiresScale.coerceIn(1f, 4f).toDouble())
+            o.put("hr_scale", hiresScale.coerceIn(1f, 4f).cleanDecimal())
             o.put("hr_second_pass_steps", hiresSteps.coerceIn(0, 150))
-            o.put("denoising_strength", hiresDenoising.coerceIn(0f, 1f).toDouble())
+            o.put("denoising_strength", hiresDenoising.coerceIn(0f, 1f).cleanDecimal())
         }
         if (checkpoint.isNotBlank()) {
             o.put("override_settings", JSONObject().put("sd_model_checkpoint", checkpoint))
@@ -146,15 +151,15 @@ data class GenerationSettings(
         .put("width", width)
         .put("height", height)
         .put("steps", steps)
-        .put("cfgScale", cfgScale.toDouble())
+        .put("cfgScale", cfgScale.cleanDecimal())
         .put("seed", seed)
         .put("batchSize", batchSize)
         .put("batchCount", batchCount)
         .put("hiresEnabled", hiresEnabled)
-        .put("hiresScale", hiresScale.toDouble())
+        .put("hiresScale", hiresScale.cleanDecimal())
         .put("hiresSteps", hiresSteps)
-        .put("hiresDenoising", hiresDenoising.toDouble())
-        .put("img2imgDenoising", img2imgDenoising.toDouble())
+        .put("hiresDenoising", hiresDenoising.cleanDecimal())
+        .put("img2imgDenoising", img2imgDenoising.cleanDecimal())
         .put("additionalAdetailers", JSONArray().apply { additionalAdetailers.forEach { put(it.toStoredJson()) } })
         .put("adetailer", adetailer.toStoredJson())
 
