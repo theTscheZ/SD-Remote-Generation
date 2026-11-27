@@ -67,6 +67,8 @@ import com.a1111remote.app.data.PcImage
 import com.a1111remote.app.ui.RemoteViewModel
 import com.a1111remote.app.ui.UiState
 
+private val LocalRestoringNumbers = compositionLocalOf { false }
+
 private val accent = Color(0xFF8CB5FF)
 private val scheme = darkColorScheme(primary = accent, secondary = Color(0xFFB1C5EA), surface = Color(0xFF171C26), background = Color(0xFF0D111B))
 
@@ -183,7 +185,9 @@ private fun RemoteApp(vm: RemoteViewModel) {
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
             }
             when (screen) {
-                Screen.GENERATE -> GenerateScreen(state, vm, onOpenConnection = { screen = Screen.CONNECTION }, onGenerate = startGeneration)
+                Screen.GENERATE -> CompositionLocalProvider(LocalRestoringNumbers provides state.isRestoring) {
+                    GenerateScreen(state, vm, onOpenConnection = { screen = Screen.CONNECTION }, onGenerate = startGeneration)
+                }
                 Screen.GALLERY -> GalleryScreen(state, vm)
                 Screen.PREFERENCES -> AppearanceSettingsScreen(state, vm)
                 Screen.CONTROL -> PcControlScreen(state, vm)
@@ -1042,7 +1046,7 @@ private fun StableMultilineField(
 
 @Composable
 private fun NumberInput(label: String, value: String, modifier: Modifier = Modifier, keyboardType: KeyboardType = KeyboardType.Number, onChanged: (String) -> Unit) {
-    var typed by remember { mutableStateOf(value) }
+    var typed by remember(LocalRestoringNumbers.current) { mutableStateOf(value) }
     // Keep text entry stable while the user is editing a fractional value or negative seed.
     LaunchedEffect(value) {
         if (keyboardType == KeyboardType.Decimal) {
