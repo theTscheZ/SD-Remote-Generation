@@ -6,6 +6,24 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PcRestoreAndSectionsTest {
+    @Test fun `explicit empty prompts clear previous values`() {
+        val base = GenerationSettings(adetailer = AdetailerSettings(prompt = "old", negativePrompt = "blur"))
+        val result = PcParameterMapper.restoreAdetailers(base, JSONObject().put("adetailer",
+            JSONArray().put(JSONObject().put("prompt", "").put("negative_prompt", ""))))
+        assertEquals("", result.adetailer.prompt)
+        assertEquals("", result.adetailer.negativePrompt)
+    }
+
+    @Test fun `auto chooses home LAN or VPN without probing foreign LAN`() {
+        val config = ConnectionSettings(homeSsid = "Home", vpnUrl = "http://100.64.0.1:42000")
+        val select = com.a1111remote.app.data.ConnectionRouting
+        assertEquals("LAN", select.select(config, true, "Home", true).single().first)
+        assertEquals("Tailscale", select.select(config, true, "Other", true).single().first)
+        assertEquals("Tailscale", select.select(config, false, null, true).single().first)
+        assertTrue(runCatching { select.select(config, false, null, false) }.isFailure)
+        assertTrue(runCatching { select.select(config, true, "Other", false) }.isFailure)
+    }
+
     @Test fun `ADetailer model prompt mask and top values are restored`() {
         val tabs = JSONArray().put(JSONObject()
             .put("model", "face_yolov8n.pt")
