@@ -57,6 +57,7 @@ class SecureStore(context: Context) {
         vpnUrl = preferences.getString("vpnUrl", "").orEmpty(),
         username = preferences.getString("username", "").orEmpty(),
         password = decrypt(preferences.getString("password", "").orEmpty()),
+        homeSsid = preferences.getString("homeSsid", "").orEmpty(),
         connectionMode = preferences.getString("connectionMode", "auto").orEmpty().takeIf { it in setOf("auto", "lan", "tailscale") } ?: "auto"
     )
 
@@ -67,6 +68,7 @@ class SecureStore(context: Context) {
             .putString("username", config.username)
             .putString("password", encrypt(config.password))
             .putString("connectionMode", config.connectionMode)
+            .putString("homeSsid", config.homeSsid)
             .apply()
     }
 
