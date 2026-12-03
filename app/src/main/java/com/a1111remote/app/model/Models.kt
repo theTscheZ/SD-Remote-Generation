@@ -39,7 +39,8 @@ data class ConnectionSettings(
     val vpnUrl: String = "",
     val username: String = "",
     val password: String = "",
-    val connectionMode: String = "auto" // auto, lan, tailscale
+    val connectionMode: String = "auto", // auto, lan, tailscale
+    val homeSsid: String = ""
 )
 
 data class AdetailerSettings(
