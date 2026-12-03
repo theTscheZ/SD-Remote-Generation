@@ -895,9 +895,15 @@ private fun PcControlScreen(state: UiState, vm: RemoteViewModel) {
 @Composable
 private fun ConnectionScreen(state: UiState, vm: RemoteViewModel) {
     val conn = state.connection
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val wifiPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        com.a1111remote.app.data.ConnectionRouting.currentSsid(context)?.let { ssid ->
+            vm.editConnection { it.copy(homeSsid = ssid) }
+        }
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("PC verbinden", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-        Text("Verbindungsweg wählen – Auto probiert zuerst LAN, danach Tailscale.",
+        Text("Auto verwendet das Heim-WLAN oder direkt Tailscale.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.secondary)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -918,6 +924,15 @@ private fun ConnectionScreen(state: UiState, vm: RemoteViewModel) {
             "Exit Node und lokale Netzwerkrouten.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.secondary)
+        OutlinedTextField(value = conn.homeSsid, onValueChange = { v -> vm.editConnection { it.copy(homeSsid = v) } },
+            label = { Text("Heim-WLAN (SSID)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedButton(onClick = {
+            val ssid = com.a1111remote.app.data.ConnectionRouting.currentSsid(context)
+            if (ssid != null) vm.editConnection { it.copy(homeSsid = ssid) }
+            else wifiPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }, modifier = Modifier.fillMaxWidth()) { Text("Aktuelles WLAN übernehmen") }
+        Text("Android benötigt Standortberechtigung und aktivierten Standort zum Lesen des WLAN-Namens.",
+            style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(value = conn.lanUrl, onValueChange = { v -> vm.editConnection { it.copy(lanUrl = v) } },
             label = { Text("WLAN-Adresse") }, placeholder = { Text("http://192.168.1.100:7860") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(value = conn.vpnUrl, onValueChange = { v -> vm.editConnection { it.copy(vpnUrl = v) } },
