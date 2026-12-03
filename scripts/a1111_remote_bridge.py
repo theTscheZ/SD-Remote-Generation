@@ -334,6 +334,12 @@ def _last_parameters(mode: str = "txt2img"):
                     if name in current:
                         break
             if current:
+                # ADetailer omits empty prompts from saved infotext.
+                if current.get("model") and str(current["model"]).casefold() != "none":
+                    current.setdefault("prompt", "")
+                    current.setdefault("negative_prompt", "")
+                while len(tabs) < index:
+                    tabs.append({})
                 tabs.append(current)
             elif index > 0:
                 # Skip gaps without inventing placeholder tabs.
