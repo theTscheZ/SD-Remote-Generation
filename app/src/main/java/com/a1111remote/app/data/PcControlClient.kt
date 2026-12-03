@@ -23,7 +23,7 @@ data class PcControllerStatus(
 )
 
 /** Local/Tailscale only; separate token, never the A1111 API password. */
-class PcControlClient {
+class PcControlClient(private val context: Context? = null) {
     private val http = OkHttpClient.Builder()
         .connectTimeout(3, TimeUnit.SECONDS)
         .readTimeout(5, TimeUnit.SECONDS)
@@ -65,6 +65,7 @@ class PcControlClient {
     }
 
     private fun addresses(connection: ConnectionSettings): List<String> {
+        if (context != null) return ConnectionRouting.candidates(context, connection).map { controllerUrl(it.second) }
         val ordered = when (connection.connectionMode) {
             "lan" -> listOf(connection.lanUrl)
             "tailscale" -> listOf(connection.vpnUrl)
@@ -144,5 +145,48 @@ class PcControlClient {
         } finally {
             if (lock.isHeld) lock.release()
         }
+    }
+}
+
+
+/** Select a route before issuing HTTP requests. */
+object ConnectionRouting {
+    @Suppress("DEPRECATION")
+    fun currentSsid(context: Context): String? = runCatching {
+        val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        wifi.connectionInfo.ssid?.removeSurrounding("\"")
+            ?.takeUnless { it.isBlank() || it.equals("<unknown ssid>", true) }
+    }.getOrNull()
+
+    fun candidates(context: Context, config: ConnectionSettings): List<Pair<String, String>> {
+        val manager = context.getSystemService(ConnectivityManager::class.java)
+        val networks = manager.allNetworks.mapNotNull { manager.getNetworkCapabilities(it) }
+        val wifi = networks.any { it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+            !it.hasTransport(NetworkCapabilities.TRANSPORT_VPN) }
+        // Android does not reliably expose the VPN owner's package to other apps.
+        val vpn = networks.any { it.hasTransport(NetworkCapabilities.TRANSPORT_VPN) }
+        return select(config, wifi, if (wifi) currentSsid(context) else null, vpn)
+    }
+
+    fun select(config: ConnectionSettings, wifi: Boolean, ssid: String?, vpn: Boolean): List<Pair<String, String>> {
+        val home = wifi && config.homeSsid.isNotBlank() && ssid == config.homeSsid
+        val route = when {
+            config.connectionMode == "lan" -> {
+                require(wifi) { "Bitte aktiviere WLAN." }
+                require(config.homeSsid.isBlank() || home) { "Nicht mit dem Heim-WLAN verbunden." }
+                "LAN" to config.lanUrl
+            }
+            config.connectionMode == "auto" && home -> "LAN" to config.lanUrl
+            config.connectionMode == "auto" && wifi && config.homeSsid.isBlank() && !vpn ->
+                throw IllegalStateException("Bitte Heim-WLAN in Verbindung einstellen.")
+            else -> {
+                require(vpn) { if (wifi && ssid == null && config.connectionMode == "auto")
+                    "WLAN-Name nicht lesbar. Standortberechtigung und Standort aktivieren oder Tailscale einschalten."
+                    else "Bitte aktiviere Tailscale." }
+                "Tailscale" to config.vpnUrl
+            }
+        }
+        require(route.second.isNotBlank()) { "Keine Adresse für ${route.first} eingetragen." }
+        return listOf(route)
     }
 }
