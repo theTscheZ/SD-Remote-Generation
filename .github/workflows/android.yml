@@ -1,7 +1,7 @@
 name: Android CI
 on:
   push:
-    branches: [main]
+    branches: [main, fix/parameter-sync-network-routing]
   pull_request:
   workflow_dispatch:
 
@@ -30,7 +30,7 @@ jobs:
         with:
           gradle-version: '8.13'
       - name: Validate Windows PC helper syntax
-        run: python -m py_compile pc-control/pc_control_helper.py
+        run: python -m py_compile pc-control/pc_control_helper.py scripts/a1111_remote_bridge.py
       - name: Unit tests
         run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
       - name: Build debug APK
