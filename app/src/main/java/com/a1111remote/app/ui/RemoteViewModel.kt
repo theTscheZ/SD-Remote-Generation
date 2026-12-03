@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.a1111remote.app.data.A1111Api
+import com.a1111remote.app.data.ConnectionRouting
 import com.a1111remote.app.data.PcControlClient
 import com.a1111remote.app.data.PcControllerStatus
 import com.a1111remote.app.GenerationStatusService
@@ -66,7 +67,7 @@ data class UiState(
 class RemoteViewModel(application: Application) : AndroidViewModel(application) {
     private val store = SecureStore(application)
     private val api = A1111Api()
-    private val pcControl = PcControlClient()
+    private val pcControl = PcControlClient(application)
     private fun startupSettings(): GenerationSettings {
         val saved = store.generation(store.mode())
         val prefs = store.sectionPreferences()
@@ -320,10 +321,12 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             state = state.copy(isConnecting = true, message = "Verbinde …")
             val config = state.connection
-            val candidates = when (config.connectionMode) {
-                "lan" -> listOf("LAN" to config.lanUrl)
-                "tailscale" -> listOf("Tailscale" to config.vpnUrl)
-                else -> listOf("LAN" to config.lanUrl, "Tailscale" to config.vpnUrl)
+            val candidates = try {
+                ConnectionRouting.candidates(getApplication<Application>(), config)
+            } catch (e: Exception) {
+                state = state.copy(isConnecting = false, connectedUrl = "", options = null,
+                    bridgeAvailable = false, message = e.message ?: "Kein Verbindungsweg verfügbar.")
+                return@launch
             }
             val urls = candidates.filter { it.second.isNotBlank() }.distinctBy { it.second }
             val errors = mutableListOf<String>()
